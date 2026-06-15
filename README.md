@@ -308,10 +308,4 @@ To test the multi-user async update feature:
 - Check MongoDB connection status
 - Ensure WebSocket server is properly initialized
 
-## License
 
-This project is for educational purposes.
-
-## Support
-
-For issues or questions, please refer to the project documentation or contact the development team.

@@ -4,7 +4,6 @@ const auth = require('../middleware/auth');
 
 const router = express.Router();
 
-// Get user's transactions
 router.get('/', auth, async (req, res) => {
   try {
     const transactions = await Transaction.find({ userId: req.user._id })
@@ -16,7 +15,7 @@ router.get('/', auth, async (req, res) => {
   }
 });
 
-// Get transaction by ID
+
 router.get('/:id', auth, async (req, res) => {
   try {
     const transaction = await Transaction.findOne({ 
