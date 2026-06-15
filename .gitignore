@@ -1,0 +1,12 @@
+# Ignore node packages
+node_modules/
+
+# Ignore log files 
+*.log
+
+# Ignore local environment keys
+.env
+
+# Ignore operating system garbage
+.DS_Store
+Thumbs.db
