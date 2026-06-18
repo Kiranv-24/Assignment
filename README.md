@@ -286,26 +286,237 @@ To test the multi-user async update feature:
 - CORS configuration
 - Input validation
 
+## Production Deployment
+
+### Environment Variables
+
+Create a `.env` file in both backend and frontend directories based on the `.env.example` files:
+
+**Backend `.env`:**
+```env
+PORT=5000
+NODE_ENV=production
+MONGODB_URI=mongodb://your-mongodb-host:27017/stock-broker
+JWT_SECRET=your_super_secret_jwt_key_change_this_in_production
+JWT_EXPIRE=7d
+CLIENT_URL=https://your-frontend-domain.com
+WS_PORT=5000
+```
+
+**Frontend `.env`:**
+```env
+REACT_APP_API_URL=https://your-backend-domain.com/api
+REACT_APP_WS_URL=https://your-backend-domain.com
+NODE_ENV=production
+```
+
+### Deployment Steps
+
+#### 1. Backend Deployment
+
+**Option A: Deploy to a VPS (DigitalOcean, AWS, etc.)**
+
+```bash
+# SSH into your server
+ssh user@your-server-ip
+
+# Clone the repository
+git clone your-repo-url
+cd Assignment/backend
+
+# Install dependencies
+npm install --production
+
+# Create .env file with production values
+cp .env.example .env
+# Edit .env with your production values
+
+# Start the server using PM2 (recommended)
+npm install -g pm2
+pm2 start server.js --name stock-broker-api
+pm2 save
+pm2 startup
+```
+
+**Option B: Deploy to Heroku**
+
+```bash
+# Install Heroku CLI
+npm install -g heroku
+
+# Login to Heroku
+heroku login
+
+# Create a new app
+heroku create your-app-name
+
+# Set environment variables
+heroku config:set NODE_ENV=production
+heroku config:set MONGODB_URI=mongodb://your-mongodb-host:27017/stock-broker
+heroku config:set JWT_SECRET=your_secret_key
+heroku config:set CLIENT_URL=https://your-app-name.herokuapp.com
+
+# Deploy
+git push heroku main
+```
+
+**Option C: Deploy to Railway/Render**
+
+- Connect your GitHub repository
+- Set environment variables in the dashboard
+- Deploy automatically on push
+
+#### 2. Frontend Deployment
+
+**Option A: Deploy to Netlify/Vercel**
+
+```bash
+# Build the frontend
+cd frontend
+npm run build
+
+# Deploy to Netlify
+npm install -g netlify-cli
+netlify deploy --prod --dir=build
+
+# Or deploy to Vercel
+npm install -g vercel
+vercel --prod
+```
+
+**Option B: Deploy to the same VPS**
+
+```bash
+# Build the frontend
+cd frontend
+npm run build
+
+# Serve using nginx or serve
+npm install -g serve
+serve -s build -l 3000
+
+# Or configure nginx to serve the build directory
+```
+
+#### 3. MongoDB Setup
+
+**Option A: MongoDB Atlas (Recommended for production)**
+
+1. Create a free account at https://www.mongodb.com/cloud/atlas
+2. Create a new cluster
+3. Create a database user with read/write permissions
+4. Whitelist your server IP addresses
+5. Get the connection string and update `MONGODB_URI` in backend `.env`
+
+**Option B: Self-hosted MongoDB**
+
+```bash
+# Install MongoDB on your server
+sudo apt-get install mongodb
+
+# Start MongoDB service
+sudo systemctl start mongodb
+sudo systemctl enable mongodb
+
+# Update MONGODB_URI in backend .env
+MONGODB_URI=mongodb://localhost:27017/stock-broker
+```
+
+#### 4. Nginx Configuration (Optional)
+
+If deploying both frontend and backend on the same server:
+
+```nginx
+server {
+    listen 80;
+    server_name your-domain.com;
+
+    # Frontend
+    location / {
+        root /path/to/frontend/build;
+        try_files $uri $uri/ /index.html;
+    }
+
+    # Backend API
+    location /api {
+        proxy_pass http://localhost:5000;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection 'upgrade';
+        proxy_set_header Host $host;
+        proxy_cache_bypass $http_upgrade;
+    }
+
+    # WebSocket
+    location /socket.io {
+        proxy_pass http://localhost:5000;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection 'upgrade';
+        proxy_set_header Host $host;
+        proxy_cache_bypass $http_upgrade;
+    }
+}
+```
+
+### Security Best Practices
+
+1. **Use strong JWT secrets**: Generate a secure random string for `JWT_SECRET`
+2. **Enable HTTPS**: Use SSL certificates (Let's Encrypt for free)
+3. **Rate limiting**: Implement rate limiting on API endpoints
+4. **Input validation**: Validate all user inputs
+5. **Regular updates**: Keep dependencies updated
+6. **Environment variables**: Never commit `.env` files to version control
+7. **Database security**: Use strong passwords and restrict access
+
+### Monitoring and Logging
+
+- Use PM2 for process management and monitoring
+- Set up log aggregation (e.g., Papertrail, Loggly)
+- Monitor server resources (CPU, memory, disk)
+- Set up alerts for critical errors
+- Use health check endpoint: `https://your-backend-domain.com/health`
+
+### Scaling Considerations
+
+- Use a load balancer for high traffic
+- Implement caching (Redis) for frequently accessed data
+- Consider using a CDN for static assets
+- Scale MongoDB using replica sets or sharding
+- Use WebSocket scaling with Redis adapter for Socket.io
+
 ## Troubleshooting
 
 ### MongoDB Connection Issues
 - Ensure MongoDB is running on the specified port
 - Check your MONGODB_URI in the .env file
 - Verify MongoDB credentials if using authentication
+- Check firewall rules allow MongoDB connections
 
 ### WebSocket Connection Issues
 - Ensure the backend is running with WebSocket enabled
-- Check that the frontend can connect to `http://localhost:5000`
-- Verify CORS settings allow connection from `http://localhost:3000`
+- Check that the frontend can connect to the backend URL
+- Verify CORS settings allow connection from your frontend domain
+- Check if reverse proxy (nginx) is configured for WebSocket upgrades
 
 ### Frontend Build Issues
 - Delete `node_modules` and reinstall: `rm -rf node_modules && npm install`
 - Clear npm cache: `npm cache clean --force`
+- Check for environment variable issues in build process
+- Verify all API URLs are correct for production
 
 ### Backend Issues
-- Check that all dependencies are installed (including socket.io)
+- Check that all dependencies are installed (including socket.io, helmet)
 - Verify environment variables are set correctly
 - Check MongoDB connection status
 - Ensure WebSocket server is properly initialized
+- Check server logs for error messages
+
+### Production-Specific Issues
+- Verify NODE_ENV is set to 'production'
+- Check that JWT_SECRET is set and secure
+- Ensure CLIENT_URL matches your frontend domain
+- Verify MongoDB connection string is correct for production
+- Check that CORS allows your production frontend domain
 
 
