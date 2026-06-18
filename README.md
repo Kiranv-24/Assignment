@@ -2,6 +2,8 @@
 
 A real-time stock subscription dashboard built with React, Node.js, Express, MongoDB, and WebSocket.
 
+**Live Demo**: [https://assignment-gold-ten.vercel.app](https://assignment-gold-ten.vercel.app)
+
 ## Features
 
 - **User Authentication**: Secure login and registration system with JWT using email
